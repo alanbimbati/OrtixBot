@@ -1,0 +1,8 @@
+services:
+  ortixbot:
+    build: .
+    env_file:
+      - .env
+    restart: unless-stopped
+    volumes:
+      - ./src:/app/src
