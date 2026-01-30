@@ -70,3 +70,28 @@ def browser_suggestion(call):
         reply_markup=keyboard,
         parse_mode="Markdown"
     )
+
+@bot.callback_query_handler(func=lambda call: call.data in ["email", "mobile", "search", "cloud"])
+def sovereignty_subsections(call):
+    # Map to links
+    content_map = {
+        "email": ("📧 **Email & Comunicazione**\n\nProteggi la tua corrispondenza.", "email"),
+        "mobile": ("📱 **Smartphone & OS**\n\nIl tuo telefono sa tutto di te. Riprendine il controllo.", "mobile"),
+        "search": ("🧭 **Motori di Ricerca**\n\nSmetti di regalare le tue ricerche a Big Tech.", "search"),
+        "cloud": ("☁️ **Cloud & Backup**\n\nNon esiste il Cloud, è solo il computer di qualcun altro.", "cloud")
+    }
+    
+    text, link_key = content_map.get(call.data)
+    
+    from telebot.types import InlineKeyboardButton
+    buttons = {}
+    keyboard = create_keyboard(buttons, include_back=True, back_callback="sovereignty")
+    keyboard.add(InlineKeyboardButton("🔗 Approfondisci", url=texts.LINKS[link_key]))
+    
+    bot.edit_message_text(
+        chat_id=call.message.chat.id,
+        message_id=call.message.message_id,
+        text=text,
+        reply_markup=keyboard,
+        parse_mode="Markdown"
+    )

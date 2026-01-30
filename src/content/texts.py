@@ -81,7 +81,11 @@ LINKS = {
     "wallet": f"{VERCEL_BASE_URL}/bitcoin/wallet/", 
     "exchange": f"{VERCEL_BASE_URL}/bitcoin/exchange/",
     "security": f"{VERCEL_BASE_URL}/bitcoin/guide-e-consigli/custodia-e-sicurezza/", 
-    "mistakes": f"{VERCEL_BASE_URL}/bitcoin/guide-e-consigli/errori-comuni/" 
+    "mistakes": f"{VERCEL_BASE_URL}/bitcoin/guide-e-consigli/errori-comuni/",
+    "email": f"{VERCEL_BASE_URL}/ortix/privacy/", # Fallback or specific if known
+    "mobile": f"{VERCEL_BASE_URL}/ortix/smartphone/",
+    "search": f"{VERCEL_BASE_URL}/ortix/navigazione/", # Often grouped
+    "cloud": f"{VERCEL_BASE_URL}/ortix/privacy/" # Fallback
 }
 
 # --- GENERICI ---
