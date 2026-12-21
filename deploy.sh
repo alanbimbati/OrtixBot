@@ -14,7 +14,9 @@ say() { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
 # --- 1. push -----------------------------------------------------------------
 # Su questa macchina `gh` è attivo sull'account di lavoro, che sui repo
 # personali prende 403: si passa al personale e si ripristina all'uscita.
-PREV_ACCOUNT="$(gh auth status 2>/dev/null | awk '/Logged in/{a=$NF} /Active account: true/{print a; exit}' || true)"
+# La riga è "✓ Logged in to github.com account <nome> (keyring)": il nome è il
+# penultimo campo, non l'ultimo.
+PREV_ACCOUNT="$(gh auth status 2>/dev/null | awk '/Logged in to/{a=$(NF-1)} /Active account: true/{print a; exit}' || true)"
 restore_account() {
   if [ -n "${PREV_ACCOUNT:-}" ] && [ "$PREV_ACCOUNT" != "$PERSONAL_ACCOUNT" ]; then
     gh auth switch -u "$PREV_ACCOUNT" >/dev/null 2>&1 || true
