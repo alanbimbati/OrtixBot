@@ -4,5 +4,17 @@ services:
     env_file:
       - .env
     restart: unless-stopped
+    environment:
+      OBSIDIAN_PATH: /app/obsidian
+      DOWNLOAD_DIR: /app/downloads
     volumes:
       - ./src:/app/src
+      # Set OBSIDIAN_DIR in .env to point at your vault.
+      - ${OBSIDIAN_DIR:-./obsidian}:/app/obsidian:ro
+      # Scratch space for downloads; cleared automatically after each job.
+      - ortix-downloads:/app/downloads
+    tmpfs:
+      - /tmp
+
+volumes:
+  ortix-downloads:

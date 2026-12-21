@@ -1,97 +1,85 @@
+from telebot.types import InlineKeyboardButton
+
 from ..bot_instance import bot
 from ..content import texts
-from ..utils.keyboards import create_keyboard
+from ..utils.decorators import callback
+from ..utils.keyboards import create_keyboard, deep_dive_keyboard, render
+
+
+@bot.callback_query_handler(func=lambda call: call.data == "philosophy")
+@callback
+def philosophy_menu(call):
+    keyboard = create_keyboard(
+        texts.PHILOSOPHY_MENU, row_width=1, include_back=True, back_callback="main_menu"
+    )
+    render(call, texts.PHILOSOPHY_INTRO, reply_markup=keyboard, image_key="philosophy")
+
+
+@bot.callback_query_handler(func=lambda call: call.data == "mind")
+@callback
+def mind_menu(call):
+    keyboard = create_keyboard({}, include_back=True, back_callback="philosophy")
+    keyboard.add(InlineKeyboardButton(texts.DEEP_DIVE_BUTTON, url=texts.LINKS["apnea"]))
+    render(call, texts.MIND_INTRO, reply_markup=keyboard, image_key="apnea")
+
 
 @bot.callback_query_handler(func=lambda call: call.data == "sovereignty")
+@callback
 def sovereignty_menu(call):
-    keyboard = create_keyboard(texts.SOVEREIGNTY_MENU, row_width=2, include_back=True, back_callback="main_menu")
-    bot.edit_message_text(
-        chat_id=call.message.chat.id,
-        message_id=call.message.message_id,
-        text=texts.SOVEREIGNTY_INTRO,
-        reply_markup=keyboard,
-        parse_mode="Markdown"
+    keyboard = create_keyboard(
+        texts.SOVEREIGNTY_MENU, row_width=2, include_back=True, back_callback="main_menu"
     )
+    render(call, texts.SOVEREIGNTY_INTRO, reply_markup=keyboard)
+
+
+@bot.callback_query_handler(func=lambda call: call.data == "action")
+@callback
+def action_redirect(call):
+    # "Azione" in the philosophy menu is just an alias for the sovereignty section.
+    sovereignty_menu(call)
+
+
+@bot.callback_query_handler(func=lambda call: call.data == "asset")
+@callback
+def asset_redirect(call):
+    # Imported lazily: bitcoin.py imports nothing from here, but keeping the
+    # import local documents that this is a cross-section jump.
+    from .bitcoin import bitcoin_menu
+
+    bitcoin_menu(call)
+
+
+@bot.callback_query_handler(func=lambda call: call.data == "tools")
+@callback
+def tools_menu(call):
+    keyboard = create_keyboard(
+        texts.TOOLS_MENU, row_width=1, include_back=True, back_callback="main_menu"
+    )
+    render(call, texts.TOOLS_INTRO, reply_markup=keyboard, image_key="tools")
+
 
 @bot.callback_query_handler(func=lambda call: call.data == "browser")
+@callback
 def browser_flow(call):
-    # This matches the user request example for "Navigazione Consapevole"
-    # Step 1: Explanation
-    text = texts.BROWSER_INTRO
-    
-    # We create a specific flow keyboard here. 
-    # For simplicity in this first pass, we'll straight to suggestions or further sub-menus
-    # In a full impl, we'd have a question state. Here I'll put direct choices.
-    
     buttons = {
         "browser_desktop": "🖥️ Desktop",
-        "browser_mobile": "📱 Mobile"
+        "browser_mobile": "📱 Mobile",
     }
-    keyboard = create_keyboard(buttons, include_back=True, back_callback="sovereignty")
-    
-    bot.edit_message_text(
-        chat_id=call.message.chat.id,
-        message_id=call.message.message_id,
-        text=text,
-        reply_markup=keyboard,
-        parse_mode="Markdown"
-    )
+    keyboard = create_keyboard(buttons, row_width=2, include_back=True, back_callback="sovereignty")
+    render(call, texts.BROWSER_INTRO, reply_markup=keyboard)
 
-@bot.callback_query_handler(func=lambda call: call.data in ["browser_desktop", "browser_mobile"])
+
+@bot.callback_query_handler(func=lambda call: call.data in ("browser_desktop", "browser_mobile"))
+@callback
 def browser_suggestion(call):
-    if call.data == "browser_desktop":
-        suggestion = (
-            "🖥️ **Browser Desktop Consigliati**\n\n"
-            "1. **Mullvad Browser**: Privacy out-of-the-box.\n"
-            "2. **LibreWolf**: Un Firefox ripulito e blindato.\n"
-            "3. **Brave**: Facile, ma disattiva le crypto-reward."
-        )
-    else:
-        suggestion = (
-            "📱 **Browser Mobile Consigliati**\n\n"
-            "1. **Mullvad Browser** (iOS/Android)\n"
-            "2. **Brave** (iOS/Android)\n"
-            "3. **Tor Browser** (Per anonimato vero)"
-        )
-    
-    # Link to deep dive
-    from telebot.types import InlineKeyboardButton
-    # Create empty keyboard first
-    buttons = {}
-    keyboard = create_keyboard(buttons, include_back=True, back_callback="browser") 
-    
-    # Add external link
-    keyboard.add(InlineKeyboardButton("🔗 Approfondisci", url=texts.LINKS["browser"]))
-    
-    bot.edit_message_text(
-        chat_id=call.message.chat.id,
-        message_id=call.message.message_id,
-        text=suggestion,
-        reply_markup=keyboard,
-        parse_mode="Markdown"
+    suggestion = (
+        texts.BROWSER_DESKTOP if call.data == "browser_desktop" else texts.BROWSER_MOBILE
     )
+    render(call, suggestion, reply_markup=deep_dive_keyboard("browser", back_callback="browser"))
 
-@bot.callback_query_handler(func=lambda call: call.data in ["email", "mobile", "search", "cloud"])
+
+@bot.callback_query_handler(func=lambda call: call.data in texts.SOVEREIGNTY_SECTIONS)
+@callback
 def sovereignty_subsections(call):
-    # Map to links
-    content_map = {
-        "email": ("📧 **Email & Comunicazione**\n\nProteggi la tua corrispondenza.", "email"),
-        "mobile": ("📱 **Smartphone & OS**\n\nIl tuo telefono sa tutto di te. Riprendine il controllo.", "mobile"),
-        "search": ("🧭 **Motori di Ricerca**\n\nSmetti di regalare le tue ricerche a Big Tech.", "search"),
-        "cloud": ("☁️ **Cloud & Backup**\n\nNon esiste il Cloud, è solo il computer di qualcun altro.", "cloud")
-    }
-    
-    text, link_key = content_map.get(call.data)
-    
-    from telebot.types import InlineKeyboardButton
-    buttons = {}
-    keyboard = create_keyboard(buttons, include_back=True, back_callback="sovereignty")
-    keyboard.add(InlineKeyboardButton("🔗 Approfondisci", url=texts.LINKS[link_key]))
-    
-    bot.edit_message_text(
-        chat_id=call.message.chat.id,
-        message_id=call.message.message_id,
-        text=text,
-        reply_markup=keyboard,
-        parse_mode="Markdown"
-    )
+    text, link_key = texts.SOVEREIGNTY_SECTIONS[call.data]
+    render(call, text, reply_markup=deep_dive_keyboard(link_key, back_callback="sovereignty"))
